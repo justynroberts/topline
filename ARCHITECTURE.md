@@ -2,7 +2,7 @@
 
 - `core/` has no JUCE and holds everything that decides a note. `plugin/` wraps it. `tests/` covers both without a DAW.
   - `melody_engine.h`: key and chord detection, and the melody writer. Works in scale degrees until the last step, so a
-    note cannot leave the key. Rhythm comes from hand-written one-bar templates per style; three phrase forms repeat and
+    note cannot leave the key. Rhythm comes from hand-written two-bar phrases per style (an idea, then the same idea cut short so the phrase breathes); the five-note pull applies only to the notes a line lands on, and off-beat notes step through the whole key; three phrase forms repeat and
     vary a motif; `generate()` writes 300 candidates and keeps the one `Gen::score()` rates highest. Deterministic per seed
     on every platform (own `Rng`). The score is a list of rules, not a measure of quality: only listening measures that.
   - `Player.h`: `Player` turns song position into sample-accurate note starts and ends (loop wrap, jumps, stops, a host

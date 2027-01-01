@@ -292,6 +292,7 @@ enum class Style { Anthem, Pluck, Trance, Hook };
 struct StyleDef {
     const char* name;
     std::vector<const char*> body; // one bar of 16th steps, x = note starts
+    std::vector<const char*> answer; // the second bar of each body bar's phrase, same order
     std::vector<const char*> end;  // closing bar, leaves room for a long last note
     double baseOnsets;             // typical notes per bar
     double repeatW;                // appetite for repeating the same pitch
@@ -306,31 +307,44 @@ struct StyleDef {
 };
 
 inline const StyleDef& styleDef(Style s) {
+    // Each style's rhythms are two-bar phrases: body[i] says the idea, answer[i] says it again cut short,
+    // so the phrase ends on a held note with room to breathe before it comes round. The ideas are built the
+    // way toplines are: a half-bar cell said twice, groups of three against the beat, an entry after the
+    // downbeat, or a last note pushed ahead of the bar line.
     static const StyleDef defs[4] = {
         {"anthem",
-         {"x..x..x.x..x..x.", "x.x.x..x..x.x...", "x...x.x.x..x..x.", "x..x..x...x.x...", "x.x...x.x.x...x.",
-          "..x.x.x.x..x..x.", "x..x.x..x..x.x..", "x...x...x.x.x...", "x.x.x...x..x..x."},
+         {"x..x..x.x..x..x.", "x.x.x..x..x.x...", "x..x..x...x.x...", "x...x.x.x..x..x.", "x.x...x.x.x...x.",
+          "..x.x.x.x..x..x.", "x..x.x..x..x.x..", "x...x...x.x.x...", "x.x.x...x.x.x..."},
+         {"x..x..x.x.......", "x.x.x..x..x.....", "x..x..x...x.....", "x...x.x.x.......", "..x...x.x.x.....",
+          "..x.x.x.x.......", "x..x.x..x..x....", "x...x...x.......", "x.x.x...x..x...."},
          {"x..x..x.x.......", "x.x.x...x.......", "x..x..x.........", "x...x.x.x......."},
-         6.0, 0.8, 8, 8, {1.0, 0.5, 1.0}, 0.5, 0.6, 2.5, 0.25, 0.25},
+         6.0, 0.35, 8, 8, {1.0, 0.5, 1.0}, 0.5, 0.6, 2.5, 0.1, 0.12},
         {"pluck",
          {"x..x..x..x..x.x.", "x..x..x...x..x..", "..x..x..x..x..x.", "x.x..x.x..x.x..x", "x..x.xx..x..x...",
           "x.xx..x..x.x..x.", "x..x..x.x..x..x.", "x..x..x..x..x..x"},
+         {"x..x..x..x..x...", "x..x..x...x.....", "..x..x..x..x....", "x.x..x.x..x.....", "x..x.xx..x......",
+          "x.xx..x..x......", "x..x..x.x..x....", "x..x..x..x..x..."},
          {"x..x..x..x......", "x..x..x.x...x...", "x.x..x..x......."},
-         6.0, 1.0, 2, 4, {1.0, 1.0, 0.6}, 0.6, 0.6, 2.5, 0.1, 0.35},
+         6.0, 0.55, 2, 4, {1.0, 1.0, 0.6}, 0.6, 0.6, 2.5, 0.05, 0.2},
         {"trance",
          {"x.xx.xx.x.xx.xx.", "xxx.xxx.xxx.xxx.", "x.x.x.xxx.x.x.xx", "xx.xx.xx.xx.xx.x", "x.xx.x.xx.xx.x.x",
           "x.x.xx.xx.x.xx.x", "x.xxx.x.x.xxx.x."},
+         {"x.xx.xx.x.xx.x..", "xxx.xxx.xxx.x...", "x.x.x.xxx.x.x...", "xx.xx.xx.xx.x...", "x.xx.x.xx.xx....",
+          "x.x.xx.xx.x.x...", "x.xxx.x.x.x....."},
          {"x.xx.xx.x.......", "xx.xx.xx.x.x....", "x.x.xx.xx......."},
-         10.0, 0.6, 2, 6, {0.6, 1.0, 0.8}, 0.3, 0.3, 2.5, 0.1, 0.4},
+         10.0, 0.35, 2, 6, {0.6, 1.0, 0.8}, 0.3, 0.3, 2.5, 0.05, 0.2},
         {"hook",
-         {"x...x..x..x.....", "x..x....x.x.....", "..x.x..x....x.x.", "x.x..x....x.x...", "x.....x.x..x....",
-          "x..x..x.....x.x.", "x...x.x...x.....", "x.x...x..x......", "x.x.x..x........", "..x.x.x...x.x...",
-          "x..x..x.x.......", "x.xx..x...x.....", "....x.x.x..x..x.", "x.x.x.x...x..x..", "x..x.x....x..x..",
-          "x..x..x...x.....", "x.x.....x.x.....", "x..x...x..x.x...", "x...x.x.....x...", "..x..x..x...x...",
-          "x.....x..x..x...", "x.x..x..x...x.x.", "x..xx...x..x....", "..x.x...x.x.x..."},
+         {"x..x..x...x.x...", "..x.x.x...x.x...", "x.x.x..x..x.....", "x..x..x..x..x...", "x.x...x.x...x...",
+          "..x.x..x..x...x.", "x...x.x...x.x...", "x.x.x.x...x..x..", "x..x....x..x....", "..x..x..x.x.....",
+          "x.....x.x.x.....", "x.x..x..x.....x.", "x...x...x.x.x...", "..x.x.x.x.......", "x.x.x...x.x.x...",
+          "x..x.x..x..x.x.."},
+         {"x..x..x.........", "..x.x.x.........", "x.x.x..x........", "x..x..x.........", "x.x...x.........",
+          "....x.x...x.....", "x...x.x.........", "x.......x.......", "x..x..x.x.......", "..x..x..x.......",
+          "x.....x.x.......", "..x..x..x.......", "x...x...........", "..x.x.x...x.....", "x.x.x...x.......",
+          "x..x.x..x......."},
          {"x..x..x.........", "x...x...........", "x.x...x.........", "x.x.x...........", "..x.x..x........",
           "x..x....x.......", "..x..x..x.......", "x.x..x.........."},
-         4.5, 1.6, 6, 8, {1.0, 0.6, 1.2}, 0.9, 1.5, 2.0, 0.4, 0.5},
+         4.5, 0.4, 6, 8, {1.0, 0.4, 1.2}, 0.6, 1.5, 2.5, 0.15, 0.15},
     };
     return defs[(int)s];
 }
@@ -571,13 +585,16 @@ struct Gen {
         return chordAt(e.bar);
     }
 
-    double degWeight(int d) const {
+    // The five-note scale is for the notes a line lands on. The notes between them use the whole key,
+    // which is what lets a line walk from one landing to the next instead of hopping.
+    double degWeight(int d, bool strong = true) const {
         static const double mn[7] = {1.0, 0.45, 0.9, 0.7, 1.0, 0.3, 0.75};
         static const double mj[7] = {1.0, 0.7, 0.9, 0.3, 1.0, 0.7, 0.25};
         static const bool mnPenta[7] = {true, false, true, true, true, false, true};
         static const bool mjPenta[7] = {true, true, true, false, true, true, false};
         int i = d - floorDiv(d, 7) * 7;
         double w = (p.key.minor ? mn : mj)[i];
+        if (!strong) return 0.55 + 0.45 * w;
         if (!(p.key.minor ? mnPenta : mjPenta)[i]) w *= 1.0 - 0.6 * st.penta;
         return w;
     }
@@ -612,7 +629,7 @@ struct Gen {
         std::vector<double> w;
         for (int d = kLo; d <= hi; ++d) {
             int pc = degToPc(p.key, d);
-            double x = degWeight(d) * std::exp(-std::fabs(d - center) / st.span);
+            double x = degWeight(d, strong) * std::exp(-std::fabs(d - center) / st.span);
             bool ct = inChord(ch, pc), av = isAvoid(ch, pc);
             if (strong) {
                 // A long note that is not in the chord is heard as wrong, unless it is one of the key's own.
@@ -624,6 +641,7 @@ struct Gen {
             if (hasPrev) {
                 int iv = d - prev, a = std::abs(iv);
                 x *= intervalWeight(a);
+                if (!strong) x *= a == 1 ? 1.5 : a == 2 ? 0.7 : 1.0; // between landings, move by step
                 if (a == 0 && reps >= 2) x *= 0.08;
                 if (std::abs(prevInt) >= 3 && iv != 0) {
                     if ((iv > 0) != (prevInt > 0) && a <= 2) x *= 2.5; // a leap wants to fall back by step
@@ -667,6 +685,42 @@ struct Gen {
             }
             e.deg = choose((size_t)i, center, hi, avoidTonicAtEnd && last);
         }
+        fillPassing(bar, hi);
+    }
+
+    // The bar starts the way the source bar did and lands somewhere new: the same idea, said again.
+    bool echoBar(int bar, int src, double center, int hi) {
+        if (locked(bar)) return false;
+        int n = barStart[bar + 1] - barStart[bar], m = barStart[src + 1] - barStart[src], same = 0;
+        while (same < n && same < m && evs[(size_t)(barStart[bar] + same)].pos == evs[(size_t)(barStart[src] + same)].pos) ++same;
+        int keep = std::min(same, n - 1);
+        if (keep < 2 || !rng.chance(0.5)) return false;
+        static const int moves[4] = {-1, 1, -2, 2};
+        const int shift = moves[rng.pick({1.2, 1.0, 0.6, 0.4})];
+        for (int k = 0; k < n; ++k) {
+            Ev& e = evs[(size_t)(barStart[bar] + k)];
+            if (k >= keep) { e.deg = choose((size_t)(barStart[bar] + k), center, hi, false); continue; }
+            int d = std::min(hi, std::max((int)kLo, evs[(size_t)(barStart[src] + k)].deg + shift));
+            const Chord& ch = chordFor(e);
+            int pc = degToPc(p.key, d);
+            if (e.strong && !inChord(ch, pc) && (isAvoid(ch, pc) || e.gap >= 4)) d = nearestChordTone(d, ch, hi);
+            e.deg = d;
+        }
+        return true;
+    }
+
+    // An off-beat note between two notes a third apart takes the note between them: a passing note.
+    void fillPassing(int bar, int hi) {
+        for (int i = barStart[bar] + 1; i + 1 < barStart[bar + 1]; ++i) {
+            Ev& e = evs[(size_t)i];
+            if (e.pos % 4 == 0 || e.gap > 4) continue;
+            int a = evs[(size_t)i - 1].deg, b = evs[(size_t)i + 1].deg;
+            if (std::abs(b - a) != 2) continue;
+            int mid = (a + b) / 2;
+            if (e.deg == mid || mid > hi || !rng.chance(0.65)) continue;
+            if (e.gap >= 3 && isAvoid(chordFor(e), degToPc(p.key, mid))) continue;
+            e.deg = mid;
+        }
     }
 
     // Same pitches as the source bar, moved only where they would fight the new chord,
@@ -689,6 +743,31 @@ struct Gen {
             }
             e.deg = d;
         }
+    }
+
+    // The source bar moved up or down the scale to where it sits best on this bar's chord: the same shape,
+    // heard from a new place. This is how a melody repeats itself without saying the same notes.
+    void sequenceBar(int bar, int src, int hi) {
+        if (locked(bar)) return;
+        if (rhBar[bar] != rhBar[src]) { copyBar(bar, src, 0, hi); return; }
+        int n = barStart[bar + 1] - barStart[bar];
+        static const int moves[4] = {-1, 1, -2, 2};
+        std::vector<double> w;
+        for (int mv : moves) {
+            double fit = 0.3;
+            for (int k = 0; k < n; ++k) {
+                const Ev& e = evs[(size_t)(barStart[bar] + k)];
+                int d = evs[(size_t)(barStart[src] + k)].deg + mv;
+                if (d < kLo || d > hi) { fit -= 1.0; continue; }
+                int pc = degToPc(p.key, d);
+                const Chord& ch = chordFor(e);
+                if (e.strong) fit += inChord(ch, pc) ? 1.0 : isAvoid(ch, pc) ? -1.0 : 0.0;
+            }
+            w.push_back(std::exp(1.5 * fit) * (std::abs(mv) == 1 ? 1.5 : 1.0));
+        }
+        int mv = moves[rng.pick(w)];
+        copyBar(bar, src, mv, hi);
+        for (int i = barStart[bar]; i < barStart[bar + 1]; ++i) evs[(size_t)i].deg = std::min(hi, std::max((int)kLo, evs[(size_t)i].deg));
     }
 
     void varyTail(int bar, double center, int hi, bool avoidTonic) {
@@ -726,6 +805,7 @@ struct Gen {
         int fin = kLo + rng.pick(w);
         for (int i = barStart[bar]; i < last; ++i) evs[(size_t)i].deg = choose((size_t)i, fin + 1.5, hi, false);
         evs[(size_t)last].deg = fin;
+        fillPassing(bar, hi);
         // The last note is arrived at by step, from above more often than below.
         if (last - 1 >= barStart[bar]) {
             Ev& pen = evs[(size_t)last - 1];
@@ -745,12 +825,14 @@ struct Gen {
     int run() {
         double target = st.baseOnsets + (p.density - 0.5) * 6.0;
         const char* ta = pickTpl(st.body, target, nullptr);
-        const char* tb = rng.chance(0.8 - 0.8 * std::min(1.0, std::max(0.0, p.variation))) ? ta : pickTpl(st.body, target, ta);
-        bool spaced = rng.chance(st.restProb); // question, then space
-        if (spaced) tb = pickTpl(st.end, target - 1.5, nullptr);
-        const char* tc = pickTpl(st.body, target, tb);
+        size_t ia = 0;
+        while (ia + 1 < st.body.size() && st.body[ia] != ta) ++ia;
+        const char* tb = st.answer[ia]; // the idea again, cut short: the phrase breathes
+        if (rng.chance(0.4 * std::min(1.0, std::max(0.0, p.variation)))) tb = pickTpl(st.answer, target - 2.0, tb);
+        if (rng.chance(st.restProb)) tb = pickTpl(st.end, target - 1.5, nullptr);
+        const char* tc = pickTpl(st.answer, target - 2.0, tb);
         const char* te = pickTpl(st.end, target - 1.5, nullptr);
-        const std::string a = shape(ta, false), b = tb == ta ? a : shape(tb, spaced), c = shape(tc, false), e = shape(te, true);
+        const std::string a = shape(ta, false), b = shape(tb, true), c = shape(tc, true), e = shape(te, true);
         // Which of the four rhythms (motif, second, third, close) each bar takes in each form.
         static const int layout[3][kBars] = {{0, 1, 0, 1, 0, 1, 0, 3}, {0, 0, 0, 1, 0, 0, 0, 3}, {0, 1, 0, 2, 0, 1, 0, 3}};
         double fw[3] = {st.formW[0], st.formW[1], st.formW[2]};
@@ -824,12 +906,17 @@ struct Gen {
                 static const int shifts[3] = {-1, -2, 1};
                 copyBar(1, 0, shifts[rng.pick({1.2, 0.8, 0.8})], hi);
                 for (int i = barStart[1]; i < barStart[2]; ++i) evs[(size_t)i].deg = std::max(evs[(size_t)i].deg, (int)kLo);
-            } else walkBar(1, c, hi, false);
+            } else if (!echoBar(1, 0, c, hi)) walkBar(1, c, hi, false);
         };
         // Variation: 0 says the motif the same way every time, 1 changes its tail on most repeats.
         const double v = std::min(1.0, std::max(0.0, p.variation));
         auto maybeVary = [&](int bar) { if (v > 0.5 && rng.chance((v - 0.5) * 1.2)) varyTail(bar, center, hi, false); };
         auto count = [&](int bar) { return barStart[bar + 1] - barStart[bar]; };
+        // The motif's return: the same notes, or at higher variation the same shape from a new step of the scale.
+        auto again = [&](int bar, int src) {
+            if (rng.chance(std::min(1.0, 1.3 * v))) sequenceBar(bar, src, hi);
+            else { copyBar(bar, src, 0, hi); maybeVary(bar); }
+        };
         // The bar that answers the motif: new notes, or at low variation the motif again with a new ending.
         auto answer = [&](int bar, int src, double c) {
             if (v < 0.25 && count(bar) == count(src) && rng.chance(1.0 - v * 4.0)) { copyBar(bar, src, 0, hi); varyTail(bar, c, hi, true); }
@@ -842,30 +929,29 @@ struct Gen {
         if (form == 0) { // two-bar motif, second time with a new tail
             opening(0, center);
             secondBar(center);
-            copyBar(2, 0, 0, hi); maybeVary(2);
+            again(2, 0);
             copyBar(3, 1, 0, hi);
             if (rng.chance(std::min(1.0, v * 2.0))) varyTail(3, center + (rng.chance(0.5) ? 1.5 : -1.5), hi, true);
             copyBar(4, 0, 0, hi); maybeVary(4);
-            copyBar(5, 1, 0, hi); maybeVary(5);
+            again(5, 1);
             lift(true);
             endBar(7, hi);
         } else if (form == 1) { // one-bar motif, answer, then the motif climbing
             opening(0, center);
-            copyBar(1, 0, 0, hi);
-            if (rng.chance(std::min(1.0, 0.8 * v))) varyTail(1, center, hi, false);
+            again(1, 0);
             copyBar(2, 0, 0, hi); maybeVary(2);
             answer(3, 0, center + 1);
             copyBar(4, 0, 0, hi); maybeVary(4);
-            copyBar(5, 0, 0, hi); maybeVary(5);
+            again(5, 4);
             lift(false);
             endBar(7, hi);
         } else { // call and response
             opening(0, center);
             secondBar(center - 0.5);
-            copyBar(2, 0, 0, hi); maybeVary(2);
+            again(2, 0);
             answer(3, 1, center + 1);
             copyBar(4, 0, 0, hi); maybeVary(4);
-            copyBar(5, 1, 0, hi); maybeVary(5);
+            again(5, 1);
             lift(false);
             endBar(7, hi);
         }
@@ -881,7 +967,7 @@ struct Gen {
             int offBeat = 0, all = 0, on = 0;
             for (int i = 0; i < kTotalSteps; ++i) offBeat += p.inputHits[(size_t)i] && i % kStepsPerBar != 0;
             for (auto& e : evs) { if (e.pos == 0) continue; ++all; on += p.inputHits[(size_t)(e.bar * kStepsPerBar + e.pos)] != 0; }
-            if (offBeat >= 4 && all) s -= 2.0 * on / all; // the chords have a rhythm: stay out of its way
+            if (offBeat >= 4 && all) s -= 6.0 * on / all; // the chords have a rhythm: stay out of its way
         }
         int strongN = 0, strongCt = 0;
         for (auto& e : evs) {
@@ -907,9 +993,26 @@ struct Gen {
         }
         double iv = (double)(n - 1);
         double stepRatio = (steps + 0.5 * skips) / iv;
-        s += 2.0 * std::max(0.0, 1.0 - 2.0 * std::fabs(stepRatio - 0.6));
-        double repLimit = p.style == Style::Hook ? 0.55 : 0.4;
-        if (reps / iv > repLimit) s -= 6.0 * (reps / iv - repLimit);
+        s += 2.0 * std::max(0.0, 1.0 - 2.0 * std::fabs(stepRatio - 0.7));
+        // Notes passed through by step, and notes outside the five-note scale, are what make a line sing
+        // instead of hopping between the same few pitches.
+        {
+            static const bool mnPenta[7] = {true, false, true, true, true, false, true};
+            static const bool mjPenta[7] = {true, true, true, false, true, true, false};
+            int passing = 0, turn = 0, outside = 0;
+            for (size_t i = 0; i < n; ++i) {
+                int d7 = evs[i].deg - floorDiv(evs[i].deg, 7) * 7;
+                outside += !(p.key.minor ? mnPenta : mjPenta)[d7];
+                if (i == 0 || i + 1 >= n) continue;
+                int in = evs[i].deg - evs[i - 1].deg, out = evs[i + 1].deg - evs[i].deg;
+                passing += std::abs(in) == 1 && in == out;
+                turn += std::abs(in) == 1 && in == -out;
+            }
+            s += 1.5 * std::min(1.0, (passing + 0.4 * turn) / (0.2 * (double)n));
+            s += 1.0 * std::min(1.0, outside / (0.22 * (double)n));
+        }
+        const double repLimit = 0.15;
+        if (reps / iv > repLimit) s -= 8.0 * (reps / iv - repLimit);
         if (bigLeaps > 3) s -= 0.4 * (bigLeaps - 3);
         if (longRun >= 6) s -= 1.0;
 
@@ -945,7 +1048,7 @@ struct Gen {
             if (e.gap >= 4 && !inChord(chordFor(e), degToPc(p.key, e.deg))) s -= keyStable(e.deg) ? 0.25 : 0.6;
             if (i > 0 && e.gap == 1 && (e.pos % 2) == 1 && std::abs(e.deg - evs[i - 1].deg) >= 3) s -= 0.3;
         }
-        if (distinct > (p.style == Style::Hook ? 4 : 5)) s -= 0.5 * (distinct - (p.style == Style::Hook ? 4 : 5));
+        if (distinct > (p.style == Style::Hook ? 5 : 6)) s -= 0.5 * (distinct - (p.style == Style::Hook ? 5 : 6));
         if (keyStable(evs.front().deg)) s += 0.3;
         // The motif should come to rest: its last note held, and in the chord.
         if (barStart[2] > 0) {
@@ -953,8 +1056,6 @@ struct Gen {
             if (rest.gap >= 3 && inChord(chordFor(rest), degToPc(p.key, rest.deg))) s += 0.5;
         }
         if (p.style == Style::Hook) {
-            double r = reps / iv;
-            if (r >= 0.15 && r <= 0.45) s += 0.7; // a hook says a note more than once
             int motifLo = 999, motifHi = -999;
             for (int i = 0; i < barStart[2]; ++i) { int m = degToSemis(p.key, evs[(size_t)i].deg); motifLo = std::min(motifLo, m); motifHi = std::max(motifHi, m); }
             if (motifHi - motifLo <= 9) s += 0.5; // and stays singable

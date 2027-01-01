@@ -189,6 +189,8 @@ static void testParsing() {
         auto& d = styleDef((Style)st);
         for (auto t : d.body) CHECK(std::string(t).size() == 16, "%s body template is not 16 steps: %s", d.name, t);
         for (auto t : d.end) CHECK(std::string(t).size() == 16, "%s end template is not 16 steps: %s", d.name, t);
+        for (auto t : d.answer) CHECK(std::string(t).size() == 16, "%s answer template is not 16 steps: %s", d.name, t);
+        CHECK(d.answer.size() == d.body.size(), "%s has %d answers for %d phrases", d.name, (int)d.answer.size(), (int)d.body.size());
     }
 }
 
